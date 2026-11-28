@@ -184,6 +184,10 @@ ansible-vault edit ftp/vars/vault.yml --vault-password-file ./.vault_pass.txt
 
 Un script de shell describe los pasos uno detrás de otro y tiene que comprobar por sí mismo si algo ya está hecho. Los módulos de Ansible describen el **estado deseado** (paquete instalado, fichero con este contenido, servicio activo) y solo cambian lo necesario, por lo que repetir un playbook es seguro (idempotencia). Además los playbooks se organizan por servicio, se reutilizan sobre los equipos del inventario, se validan (`ansible-lint`, `--syntax-check`) y los *handlers* reinician un servicio solo si su configuración ha cambiado.
 
+## Capturas
+
+Las capturas de las pruebas con el cliente FTP están en [docs/CAPTURAS.md](docs/CAPTURAS.md) (también en [PDF](docs/Capturas_FTP_Vagrant_Ansible.pdf)).
+
 ## Licencia
 
 Este proyecto se distribuye bajo la licencia [MIT](LICENSE).
