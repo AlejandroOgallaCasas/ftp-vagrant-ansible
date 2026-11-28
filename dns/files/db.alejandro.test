@@ -1,0 +1,22 @@
+;
+; Zona directa alejandro.test
+;
+$TTL    86400
+@       IN      SOA     dns.alejandro.test. admin.alejandro.test. (
+                        2026112801      ; Serial (AAAAMMDDnn) - incrementar en cada cambio
+                        3600            ; Refresh
+                        1800            ; Retry
+                        604800          ; Expire
+                        86400 )         ; Negative Cache TTL
+
+; Servidor autoritativo
+@       IN      NS      dns.alejandro.test.
+
+; Registros de dirección
+dns     IN      A       192.168.57.5
+ansible IN      A       192.168.57.6
+negocio IN      A       192.168.57.7
+
+; Alias: web y FTP están en negocio
+www     IN      CNAME   negocio
+ftp     IN      CNAME   negocio
