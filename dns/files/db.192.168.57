@@ -1,0 +1,17 @@
+;
+; Zona inversa 57.168.192.in-addr.arpa (red 192.168.57.0/24)
+;
+$TTL    86400
+@       IN      SOA     dns.alejandro.test. admin.alejandro.test. (
+                        2026112801      ; Serial (AAAAMMDDnn) - incrementar en cada cambio
+                        3600            ; Refresh
+                        1800            ; Retry
+                        604800          ; Expire
+                        86400 )         ; Negative Cache TTL
+
+@       IN      NS      dns.alejandro.test.
+
+; Último octeto -> nombre completo
+5       IN      PTR     dns.alejandro.test.
+6       IN      PTR     ansible.alejandro.test.
+7       IN      PTR     negocio.alejandro.test.
