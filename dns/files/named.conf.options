@@ -1,0 +1,35 @@
+// Opciones globales de BIND9 para dns.alejandro.test
+
+// Equipos a los que se permite la recursión: el propio servidor y la red privada
+acl confiables {
+    localhost;
+    localnets;
+    192.168.57.0/24;
+};
+
+options {
+    directory "/var/cache/bind";
+
+    // Escuchar solo en IPv4: loopback y red privada
+    listen-on port 53 { 127.0.0.1; 192.168.57.5; };
+    listen-on-v6 { none; };
+
+    // Cualquiera puede consultar las zonas autoritativas...
+    allow-query { any; };
+
+    // ...pero la recursión solo se ofrece a los equipos confiables
+    recursion yes;
+    allow-recursion { confiables; };
+    allow-query-cache { confiables; };
+
+    // No se permiten transferencias de zona
+    allow-transfer { none; };
+
+    // Para los nombres que no son nuestros se reenvía a DNS públicos
+    forwarders {
+        1.1.1.1;
+        8.8.8.8;
+    };
+
+    dnssec-validation auto;
+};
