@@ -1,0 +1,13 @@
+// Zonas de las que dns.alejandro.test es servidor maestro (primario)
+
+// Zona directa
+zone "alejandro.test" {
+    type master;
+    file "/var/lib/bind/db.alejandro.test";
+};
+
+// Zona inversa de la red 192.168.57.0/24
+zone "57.168.192.in-addr.arpa" {
+    type master;
+    file "/var/lib/bind/db.192.168.57";
+};
