@@ -1,0 +1,8 @@
+---
+# Dependencias de Ansible Galaxy.
+# community.crypto se usa en ftp/ftp.yml para generar la clave privada,
+# la CSR y el certificado X.509 autofirmado de vsftpd.
+# Se fija la rama 2.x porque la 3.x ya no soporta ansible-core 2.14 (el de Debian 12).
+collections:
+  - name: community.crypto
+    version: ">=2.26.0,<3.0.0"
