@@ -1,0 +1,13 @@
+# Estado y claves privadas de Vagrant
+.vagrant/
+private_keys/
+
+# Contraseña maestra de Ansible Vault (se comparte por otro canal)
+vault_pass.txt
+.vault_pass.txt
+
+# Ansible
+*.retry
+
+# Registros locales
+*.log
