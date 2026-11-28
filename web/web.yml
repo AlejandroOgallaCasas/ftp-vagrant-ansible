@@ -1,0 +1,33 @@
+---
+- name: Provisionar el servidor web
+  hosts: negocio
+  become: true
+
+  tasks:
+    - name: Instalar Apache
+      ansible.builtin.apt:
+        name: apache2
+        state: present
+        update_cache: true
+
+    - name: Publicar la página de prueba
+      ansible.builtin.copy:
+        src: files/index.html
+        dest: /var/www/html/index.html
+        # Sin group: lo fija ftp/ftp.yml (webpublish) para que ana pueda sustituir
+        # la página; con el mismo modo 0664 los dos playbooks no se pisan los permisos.
+        owner: root
+        mode: "0664"
+      notify: Reiniciar Apache
+
+    - name: Habilitar e iniciar Apache
+      ansible.builtin.service:
+        name: apache2
+        enabled: true
+        state: started
+
+  handlers:
+    - name: Reiniciar Apache
+      ansible.builtin.service:
+        name: apache2
+        state: restarted
