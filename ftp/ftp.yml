@@ -1,0 +1,160 @@
+---
+- name: Provisionar el servidor FTP
+  hosts: negocio
+  become: true
+  vars:
+    cert_dir: "/etc/ssl/alejandro"
+    domain_name: "alejandro.test"
+  vars_files:
+    - vars/vault.yml
+
+  tasks:
+    - name: Instalar vsftpd y las dependencias criptográficas
+      ansible.builtin.apt:
+        name:
+          - vsftpd
+          - python3-cryptography
+        state: present
+        update_cache: true
+
+    - name: Crear grupo de usuarios FTP
+      ansible.builtin.group:
+        name: ftpusers
+        state: present
+
+    - name: Crear grupo de publicación web
+      ansible.builtin.group:
+        name: webpublish
+        state: present
+
+    - name: Crear usuarios FTP
+      ansible.builtin.user:
+        name: "{{ item }}"
+        groups: ftpusers
+        append: true
+        create_home: true
+        shell: /bin/bash
+        password: "{{ ftp_password_hashes[item] }}"
+        state: present
+      loop:
+        - juan
+        - ana
+      no_log: true
+
+    - name: Añadir a ana al grupo de publicación web
+      ansible.builtin.user:
+        name: ana
+        groups: webpublish
+        append: true
+
+    - name: Preparar el document root para la publicación de ana
+      ansible.builtin.file:
+        path: /var/www/html
+        state: directory
+        owner: root
+        group: webpublish
+        mode: "2775"
+
+    - name: Comprobar si existe la página de prueba
+      ansible.builtin.stat:
+        path: /var/www/html/index.html
+      register: index_html
+
+    # En lugar de ignore_errors, la tarea solo se ejecuta si web/web.yml ya publicó la página
+    - name: Asignar permisos al archivo de prueba para el grupo webpublish
+      ansible.builtin.file:
+        path: /var/www/html/index.html
+        owner: root
+        group: webpublish
+        mode: "0664"
+        state: file
+      when: index_html.stat.exists
+
+    - name: Crear directorio para los certificados
+      ansible.builtin.file:
+        path: "{{ cert_dir }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Generar clave privada RSA
+      community.crypto.openssl_privatekey:
+        path: "{{ cert_dir }}/vsftpd.key"
+        type: RSA
+        size: 2048
+        mode: "0600"
+      notify: Reiniciar vsftpd
+
+    - name: Generar Solicitud de Firma de Certificado (CSR)
+      community.crypto.openssl_csr_pipe:
+        privatekey_path: "{{ cert_dir }}/vsftpd.key"
+        common_name: "ftp.{{ domain_name }}"
+        organization_name: "Alejandro Ogalla Casas"
+        subject_alt_name:
+          - "DNS:ftp.{{ domain_name }}"
+          - "DNS:{{ domain_name }}"
+          - "DNS:www.{{ domain_name }}"
+          - "DNS:negocio.{{ domain_name }}"
+      register: csr
+      # La CSR solo se genera en memoria (no se escribe en disco): no cambia el sistema
+      changed_when: false
+
+    - name: Generar certificado X.509 autofirmado
+      community.crypto.x509_certificate:
+        path: "{{ cert_dir }}/vsftpd.crt"
+        privatekey_path: "{{ cert_dir }}/vsftpd.key"
+        csr_content: "{{ csr.csr }}"
+        provider: selfsigned
+        selfsigned_not_after: "+365d"  # Validez de 1 año
+        mode: "0644"
+      notify: Reiniciar vsftpd
+
+    - name: Copiar los usuarios no enjaulados
+      ansible.builtin.copy:
+        src: files/vsftpd.chroot_list
+        dest: /etc/vsftpd.chroot_list
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Reiniciar vsftpd
+
+    - name: Copiar la lista de usuarios autorizados
+      ansible.builtin.copy:
+        src: files/vsftpd.user_list
+        dest: /etc/vsftpd.user_list
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Reiniciar vsftpd
+
+    - name: Copiar configuración por usuario (raíz FTP de ana en /var/www/html)
+      ansible.builtin.copy:
+        src: files/user_conf/
+        dest: /etc/vsftpd/user_conf/
+        owner: root
+        group: root
+        mode: "0644"
+        directory_mode: "0755"
+      notify: Reiniciar vsftpd
+
+    - name: Copiar configuración de vsftpd
+      ansible.builtin.copy:
+        src: files/vsftpd.conf
+        dest: /etc/vsftpd.conf
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Reiniciar vsftpd
+
+    - name: Habilitar e iniciar vsftpd
+      ansible.builtin.service:
+        name: vsftpd
+        enabled: true
+        state: started
+
+  handlers:
+    - name: Reiniciar vsftpd
+      ansible.builtin.service:
+        name: vsftpd
+        state: restarted
