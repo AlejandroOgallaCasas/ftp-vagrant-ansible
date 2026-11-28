@@ -1,0 +1,13 @@
+---
+# Inventario de Ansible en formato YAML.
+# dns y negocio son alias de los servidores; ansible_host es su IP en la red
+# privada 192.168.57.0/24. El usuario SSH se toma de ansible.cfg (remote_user).
+# Las claves privadas las copia script/ansible.sh a ~/private_keys en el nodo ansible.
+all:
+  hosts:
+    dns:
+      ansible_host: 192.168.57.5
+      ansible_ssh_private_key_file: ./private_keys/dns.key.rsa
+    negocio:
+      ansible_host: 192.168.57.7
+      ansible_ssh_private_key_file: ./private_keys/negocio.key.rsa
